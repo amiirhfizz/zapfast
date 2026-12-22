@@ -1192,7 +1192,7 @@ fn confirm_delete_chats(app: &mut App, ui: &mut egui::Ui, ids: &[String]) {
         &crate::i18n::gettext(app.locale, "Delete selected chats?"),
         &[&body],
         &crate::i18n::gettext(app.locale, "Delete selected"),
-        ids.iter().cloned().map(Action::DeleteChat),
+        [Action::StartBulkDelete(ids.to_vec())],
     );
 }
 
