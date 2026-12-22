@@ -1309,6 +1309,26 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
         data.insert_temp(select_mode_id, select_mode);
         data.insert_temp(selected_id, selected_ids.clone());
     });
+    if app.bulk_delete_total > 0 {
+        let settled = app.bulk_delete_done;
+        let total = app.bulk_delete_total;
+        ui.add_space(6.0);
+        ui.label(format!("Bulk delete: {settled}/{total} confirmed"));
+        ui.add(egui::ProgressBar::new(
+            (settled as f32 / total.max(1) as f32).clamp(0.0, 1.0),
+        ).show_percentage());
+        if let Some(current) = &app.bulk_delete_current {
+            ui.label(format!("Waiting for phone confirmation: {current}"));
+        } else if !app.bulk_delete_queue.is_empty() {
+            ui.label(format!("{} chats waiting in queue", app.bulk_delete_queue.len()));
+        }
+        if !app.bulk_delete_failed.is_empty() && app.bulk_delete_current.is_none() && app.bulk_delete_queue.is_empty() {
+            ui.label(format!("{} chats failed", app.bulk_delete_failed.len()));
+            if ui.button(format!("Retry failed ({})", app.bulk_delete_failed.len())).clicked() {
+                app.actions.push(Action::RetryBulkDelete);
+            }
+        }
+    }
     ui.add_space(4.0);
     // Rows touch: one clickable surface from top to bottom, no gaps or rules.
     ui.spacing_mut().item_spacing.y = 0.0;
