@@ -2749,6 +2749,8 @@ pub enum Dialog {
     Labels,
     /// Confirms deleting a chat, which cannot be undone.
     ConfirmDeleteChat(ChatId),
+    /// Confirms deleting several chats together, which cannot be undone.
+    ConfirmDeleteChats(Vec<ChatId>),
     /// Confirms clearing a chat's messages, which cannot be undone.
     ConfirmClearChat(ChatId),
     ExportChat {
