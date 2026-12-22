@@ -1277,6 +1277,39 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
         widgets::empty_state(ui, &palette, Icon::MessageCircle, &title, &body);
         return;
     }
+    // Optional multi-select mode for deleting several conversations at once.
+    let select_mode_id = egui::Id::new("zapfast-chat-select-mode");
+    let selected_id = egui::Id::new("zapfast-selected-chat-ids");
+    let mut select_mode = ui.ctx().data(|data| data.get_temp::<bool>(select_mode_id)).unwrap_or(false);
+    let mut selected_ids = ui.ctx().data(|data| data.get_temp::<std::collections::HashSet<String>>(selected_id)).unwrap_or_default();
+    ui.horizontal(|ui| {
+        let label = if select_mode { "Done selecting" } else { "Select chats" };
+        if ui.button(label).clicked() {
+            select_mode = !select_mode;
+            if !select_mode {
+                selected_ids.clear();
+            }
+        }
+        if select_mode {
+            if ui.button("Select all").clicked() {
+                selected_ids = order.iter().map(|&index| app.chats[index].id.clone()).collect();
+            }
+            if ui.button("Clear").clicked() {
+                selected_ids.clear();
+            }
+            ui.label(format!("{} selected", selected_ids.len()));
+            if ui.add_enabled(!selected_ids.is_empty(), egui::Button::new("Delete selected")).clicked() {
+                app.actions.push(Action::ShowDialog(Dialog::ConfirmDeleteChats(
+                    selected_ids.iter().cloned().collect(),
+                )));
+            }
+        }
+    });
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(select_mode_id, select_mode);
+        data.insert_temp(selected_id, selected_ids.clone());
+    });
+    ui.add_space(4.0);
     // Rows touch: one clickable surface from top to bottom, no gaps or rules.
     ui.spacing_mut().item_spacing.y = 0.0;
     let row_height = theme::ROW_HEIGHT;
@@ -1858,7 +1891,8 @@ fn row(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
     let title = app.chat_title(chat);
     // While searching, the result reached with the arrows is the selection;
     // before any arrow press it stays the open chat, as a click leaves it.
-    let selected = app
+    let multi_selected = ui.ctx().data(|data| data.get_temp::<std::collections::HashSet<String>>(egui::Id::new("zapfast-selected-chat-ids"))).unwrap_or_default().contains(&chat.id);
+    let selected = multi_selected || app
         .search_selected
         .as_ref()
         .filter(|_| !app.search.trim().is_empty())
@@ -2025,7 +2059,17 @@ fn row(app: &mut App, ui: &mut egui::Ui, chat: &Chat) -> egui::Response {
         full_preview_tooltip(app, ui, &chat.id, area, &prefix, &full);
     }
     if response.clicked() {
-        app.actions.push(Action::OpenChat(chat.id.clone()));
+        let selecting = ui.ctx().data(|data| data.get_temp::<bool>(egui::Id::new("zapfast-chat-select-mode"))).unwrap_or(false);
+        if selecting {
+            let selected_id = egui::Id::new("zapfast-selected-chat-ids");
+            let mut selected_ids = ui.ctx().data(|data| data.get_temp::<std::collections::HashSet<String>>(selected_id)).unwrap_or_default();
+            if !selected_ids.remove(&chat.id) {
+                selected_ids.insert(chat.id.clone());
+            }
+            ui.ctx().data_mut(|data| data.insert_temp(selected_id, selected_ids));
+        } else {
+            app.actions.push(Action::OpenChat(chat.id.clone()));
+        }
     }
     // fastframe's menu measures its rows in the reader's language, so it is
     // as wide as its longest label there (#1162).
