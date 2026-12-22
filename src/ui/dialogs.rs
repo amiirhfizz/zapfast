@@ -44,9 +44,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 }
                 Dialog::NewChat => 420.0,
                 Dialog::UnlockLockedChats | Dialog::ConfirmLockChat(_) => 380.0,
-                Dialog::ConfirmDeleteChat(_) | Dialog::ConfirmDeleteChats(_) | Dialog::JoinGroup | Dialog::ConfirmStartOver => {
-                    380.0
-                }
+                Dialog::ConfirmDeleteChat(_)
+                | Dialog::ConfirmDeleteChats(_)
+                | Dialog::JoinGroup
+                | Dialog::ConfirmStartOver => 380.0,
                 Dialog::ConfirmClearChat(_) => 380.0,
                 Dialog::ExportChat { .. } => {
                     380.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
