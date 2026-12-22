@@ -5158,9 +5158,16 @@ impl App {
                         self.bulk_delete_current = Some(next.clone());
                         self.actions.push(Action::DeleteChat(next));
                     } else if self.bulk_delete_failed.is_empty() {
-                        self.toast(format!("Bulk delete completed: {} chats", self.bulk_delete_done));
+                        self.toast(format!(
+                            "Bulk delete completed: {} chats",
+                            self.bulk_delete_done
+                        ));
                     } else {
-                        self.toast(format!("Bulk delete finished: {} deleted, {} failed", self.bulk_delete_done, self.bulk_delete_failed.len()));
+                        self.toast(format!(
+                            "Bulk delete finished: {} deleted, {} failed",
+                            self.bulk_delete_done,
+                            self.bulk_delete_failed.len()
+                        ));
                     }
                 }
             }
