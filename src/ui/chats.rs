@@ -1313,7 +1313,9 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
             ui.label(format!("{} selected", selected_ids.len()));
             if ui
                 .add_enabled(
-                    !selected_ids.is_empty(),
+                    !selected_ids.is_empty()
+                        && app.bulk_delete_current.is_none()
+                        && app.bulk_delete_queue.is_empty(),
                     egui::Button::new("Delete selected"),
                 )
                 .clicked()
@@ -1339,7 +1341,7 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
                 .show_percentage(),
         );
         if let Some(current) = &app.bulk_delete_current {
-            ui.label(format!("Waiting for phone confirmation: {current}"));
+            ui.label(format!("Waiting for WhatsApp response: {current}"));
         } else if !app.bulk_delete_queue.is_empty() {
             ui.label(format!(
                 "{} chats waiting in queue",
