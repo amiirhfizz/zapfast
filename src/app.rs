@@ -875,6 +875,13 @@ pub struct App {
     all_unread_kept: HashSet<(AccountId, ChatId)>,
     pub toasts: Vec<Toast>,
     pub actions: Vec<Action>,
+    /// Remaining chat ids in the active sequential bulk-delete operation.
+    pub bulk_delete_queue: Vec<ChatId>,
+    /// Chats whose phone-side deletion was rejected or could not be confirmed.
+    pub bulk_delete_failed: Vec<ChatId>,
+    pub bulk_delete_current: Option<ChatId>,
+    pub bulk_delete_total: usize,
+    pub bulk_delete_done: usize,
     /// Invalidates editor history when a composer closes and reopens before
     /// another frame, including a new session reusing the same account id.
     composer_undo_epoch: u64,
@@ -1854,6 +1861,11 @@ impl App {
             all_unread_kept: HashSet::new(),
             toasts: Vec::new(),
             actions: Vec::new(),
+            bulk_delete_queue: Vec::new(),
+            bulk_delete_failed: Vec::new(),
+            bulk_delete_current: None,
+            bulk_delete_total: 0,
+            bulk_delete_done: 0,
             composer_undo_epoch: 0,
             prefilled: None,
             deferred_account_actions: Vec::new(),
@@ -5132,6 +5144,25 @@ impl App {
                 }
                 // A deleted message leaves the starred list.
                 self.forget_star(&chat, &id);
+            }
+            Event::ChatDeleteResult { chat, deleted } => {
+                if self.bulk_delete_current.as_deref() == Some(chat.as_str()) {
+                    self.bulk_delete_current = None;
+                    if deleted {
+                        self.bulk_delete_done += 1;
+                    } else if !self.bulk_delete_failed.contains(&chat) {
+                        self.bulk_delete_failed.push(chat);
+                    }
+                    if !self.bulk_delete_queue.is_empty() {
+                        let next = self.bulk_delete_queue.remove(0);
+                        self.bulk_delete_current = Some(next.clone());
+                        self.actions.push(Action::DeleteChat(next));
+                    } else if self.bulk_delete_failed.is_empty() {
+                        self.toast(format!("Bulk delete completed: {} chats", self.bulk_delete_done));
+                    } else {
+                        self.toast(format!("Bulk delete finished: {} deleted, {} failed", self.bulk_delete_done, self.bulk_delete_failed.len()));
+                    }
+                }
             }
             Event::ChatRemoved { chat } => {
                 self.forget_chat(&chat);
@@ -10105,6 +10136,28 @@ impl App {
             // The chat leaves the list once the phone confirmed, through
             // `Event::ChatRemoved`.
             Action::DeleteChat(chat) => self.backend.send(Command::DeleteChat(chat)),
+            Action::StartBulkDelete(chats) => {
+                self.bulk_delete_queue = chats;
+                self.bulk_delete_failed.clear();
+                self.bulk_delete_current = None;
+                self.bulk_delete_total = self.bulk_delete_queue.len();
+                self.bulk_delete_done = 0;
+                if !self.bulk_delete_queue.is_empty() {
+                    let next = self.bulk_delete_queue.remove(0);
+                    self.bulk_delete_current = Some(next.clone());
+                    self.backend.send(Command::DeleteChat(next));
+                }
+            }
+            Action::RetryBulkDelete => {
+                self.bulk_delete_queue = std::mem::take(&mut self.bulk_delete_failed);
+                self.bulk_delete_current = None;
+                self.bulk_delete_total = self.bulk_delete_done + self.bulk_delete_queue.len();
+                if !self.bulk_delete_queue.is_empty() {
+                    let next = self.bulk_delete_queue.remove(0);
+                    self.bulk_delete_current = Some(next.clone());
+                    self.backend.send(Command::DeleteChat(next));
+                }
+            }
             // The messages go once the phone confirmed, through
             // `Event::ChatCleared`; the chat stays either way.
             Action::ClearChat(chat) => self.backend.send(Command::ClearChat(chat)),
