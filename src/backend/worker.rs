@@ -9722,6 +9722,7 @@ impl Worker {
                 // leave the chat on the phone, and the next sync would bring
                 // it back despite the dialog saying it was deleted there too.
                 let (Some(client), Some(jid)) = (self.client.clone(), Self::jid_of(&chat)) else {
+                    self.emit(Event::ChatDeleteResult { chat, deleted: false });
                     self.emit(Event::Error(
                         crate::i18n::gettext(
                             self.locale,
@@ -9756,6 +9757,10 @@ impl Worker {
                 deleted,
                 through,
             } => {
+                self.emit(Event::ChatDeleteResult {
+                    chat: chat.clone(),
+                    deleted,
+                });
                 if deleted {
                     self.remove_chat(&chat, through, true);
                 } else {
