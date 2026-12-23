@@ -9752,7 +9752,7 @@ impl Worker {
                         .is_ok();
                     let _ = commands.send(Command::ChatDeleted {
                         chat,
-                        deleted,
+                        deleted: request_accepted,
                         through,
                     });
                 });
