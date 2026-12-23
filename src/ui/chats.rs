@@ -1346,7 +1346,7 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
         let settled = app.bulk_delete_done;
         let total = app.bulk_delete_total;
         ui.add_space(6.0);
-        ui.label(format!("Bulk delete: {settled}/{total} confirmed"));
+        ui.label(format!("Bulk delete requests acknowledged: {settled}/{total}"));
         ui.add(
             egui::ProgressBar::new((settled as f32 / total.max(1) as f32).clamp(0.0, 1.0))
                 .show_percentage(),
