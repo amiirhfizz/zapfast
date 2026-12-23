@@ -5159,9 +5159,13 @@ impl App {
                         self.actions.push(Action::DeleteChat(next));
                     } else if self.bulk_delete_failed.is_empty() {
                         self.toast(format!(
-                            "Bulk delete completed: {} chats",
+                            "Bulk delete request acknowledged for {} chats",
                             self.bulk_delete_done
                         ));
+                        // Hide the completed progress panel. The chat list uses
+                        // this settled state to leave selection mode and clear
+                        // its selected ids on the next frame.
+                        self.bulk_delete_total = 0;
                     } else {
                         self.toast(format!(
                             "Bulk delete finished: {} deleted, {} failed",
