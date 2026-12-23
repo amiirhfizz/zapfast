@@ -9722,6 +9722,10 @@ impl Worker {
                 // leave the chat on the phone, and the next sync would bring
                 // it back despite the dialog saying it was deleted there too.
                 let (Some(client), Some(jid)) = (self.client.clone(), Self::jid_of(&chat)) else {
+                    self.emit(Event::ChatDeleteResult {
+                        chat,
+                        deleted: false,
+                    });
                     self.emit(Event::Error(
                         crate::i18n::gettext(
                             self.locale,
@@ -9735,7 +9739,9 @@ impl Worker {
                     .unwrap_or_else(crate::util::now);
                 let commands = self.commands.clone();
                 tokio::spawn(async move {
-                    let deleted = client
+                    // This only reports whether the library call succeeded.
+                    // It is not proof that a later phone sync removed the chat.
+                    let request_accepted = client
                         .chat_actions()
                         .delete_chat(
                             &jid,
@@ -9746,7 +9752,7 @@ impl Worker {
                         .is_ok();
                     let _ = commands.send(Command::ChatDeleted {
                         chat,
-                        deleted,
+                        deleted: request_accepted,
                         through,
                     });
                 });
@@ -9756,6 +9762,10 @@ impl Worker {
                 deleted,
                 through,
             } => {
+                self.emit(Event::ChatDeleteResult {
+                    chat: chat.clone(),
+                    deleted,
+                });
                 if deleted {
                     self.remove_chat(&chat, through, true);
                 } else {

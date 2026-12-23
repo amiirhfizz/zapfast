@@ -2749,6 +2749,8 @@ pub enum Dialog {
     Labels,
     /// Confirms deleting a chat, which cannot be undone.
     ConfirmDeleteChat(ChatId),
+    /// Confirms deleting several chats together, which cannot be undone.
+    ConfirmDeleteChats(Vec<ChatId>),
     /// Confirms clearing a chat's messages, which cannot be undone.
     ConfirmClearChat(ChatId),
     ExportChat {
@@ -3501,6 +3503,10 @@ pub enum Action {
     },
     /// Deletes a chat here and on the phone.
     DeleteChat(ChatId),
+    /// Starts a sequential bulk deletion, waiting for each phone result.
+    StartBulkDelete(Vec<ChatId>),
+    /// Retries only the chats that failed in the current bulk deletion.
+    RetryBulkDelete,
     /// Clears a chat's messages here and on the phone, keeping the chat.
     ClearChat(ChatId),
     SetPinned(ChatId, bool),

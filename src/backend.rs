@@ -1539,6 +1539,11 @@ pub enum Event {
     ChatRemoved {
         chat: ChatId,
     },
+    /// Result of a phone-side chat deletion request, correlated by chat id.
+    ChatDeleteResult {
+        chat: ChatId,
+        deleted: bool,
+    },
     /// A chat's messages were cleared while the chat itself stays.
     ChatCleared {
         chat: ChatId,

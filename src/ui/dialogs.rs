@@ -44,9 +44,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 }
                 Dialog::NewChat => 420.0,
                 Dialog::UnlockLockedChats | Dialog::ConfirmLockChat(_) => 380.0,
-                Dialog::ConfirmDeleteChat(_) | Dialog::JoinGroup | Dialog::ConfirmStartOver => {
-                    380.0
-                }
+                Dialog::ConfirmDeleteChat(_)
+                | Dialog::ConfirmDeleteChats(_)
+                | Dialog::JoinGroup
+                | Dialog::ConfirmStartOver => 380.0,
                 Dialog::ConfirmClearChat(_) => 380.0,
                 Dialog::ExportChat { .. } => {
                     380.0_f32.min((ui.ctx().content_rect().width() - 48.0).max(180.0))
@@ -105,6 +106,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 Dialog::UnlockLockedChats => unlock_locked_chats(app, ui),
                 Dialog::ConfirmLockChat(id) => confirm_lock_chat(app, ui, &id),
                 Dialog::ConfirmDeleteChat(id) => confirm_delete_chat(app, ui, &id),
+                Dialog::ConfirmDeleteChats(ids) => confirm_delete_chats(app, ui, &ids),
                 Dialog::ConfirmClearChat(id) => confirm_clear_chat(app, ui, &id),
                 Dialog::ExportChat {
                     chat,
@@ -1177,6 +1179,21 @@ fn confirm_delete_chat(app: &mut App, ui: &mut egui::Ui, id: &str) {
         &[&body],
         &crate::i18n::gettext(locale, "Delete"),
         [Action::DeleteChat(id.to_owned())],
+    );
+}
+
+fn confirm_delete_chats(app: &mut App, ui: &mut egui::Ui, ids: &[String]) {
+    let count = ids.len();
+    let body = format!(
+        "This permanently deletes {count} selected chats, including their messages and downloaded media, on this computer and on your phone. This cannot be undone."
+    );
+    confirm_destructive(
+        app,
+        ui,
+        &crate::i18n::gettext(app.locale, "Delete selected chats?"),
+        &[&body],
+        &crate::i18n::gettext(app.locale, "Delete selected"),
+        [Action::StartBulkDelete(ids.to_vec())],
     );
 }
 
