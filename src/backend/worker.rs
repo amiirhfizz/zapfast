@@ -9739,7 +9739,9 @@ impl Worker {
                     .unwrap_or_else(crate::util::now);
                 let commands = self.commands.clone();
                 tokio::spawn(async move {
-                    let deleted = client
+                    // This only reports whether the library call succeeded.
+                    // It is not proof that a later phone sync removed the chat.
+                    let request_accepted = client
                         .chat_actions()
                         .delete_chat(
                             &jid,
