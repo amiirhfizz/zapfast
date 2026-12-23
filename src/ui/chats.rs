@@ -1288,6 +1288,17 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
         .ctx()
         .data(|data| data.get_temp::<std::collections::HashSet<String>>(selected_id))
         .unwrap_or_default();
+    // A fully successful bulk operation exits selection mode and clears
+    // stale selected ids. Failed items keep the retry summary visible.
+    if app.bulk_delete_total == 0
+        && app.bulk_delete_done > 0
+        && app.bulk_delete_failed.is_empty()
+        && app.bulk_delete_current.is_none()
+        && app.bulk_delete_queue.is_empty()
+    {
+        select_mode = false;
+        selected_ids.clear();
+    }
     ui.horizontal(|ui| {
         let label = if select_mode {
             "Done selecting"
