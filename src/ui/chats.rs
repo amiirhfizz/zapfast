@@ -1307,7 +1307,14 @@ fn list(app: &mut App, ui: &mut egui::Ui) {
         };
         if ui.button(label).clicked() {
             select_mode = !select_mode;
-            if !select_mode {
+            if select_mode {
+                // A completed bulk delete leaves its historical done count
+                // for the toast/UI cleanup. Reset it when starting a fresh
+                // selection session so the completion guard won't force
+                // selection mode off again on the next frame.
+                app.bulk_delete_done = 0;
+                app.bulk_delete_total = 0;
+            } else {
                 selected_ids.clear();
             }
         }
